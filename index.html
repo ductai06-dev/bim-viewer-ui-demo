@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bản demo giao diện BIM đã lược bỏ toàn bộ dữ liệu dự án.">
+  <title>BIM Viewer — Demo ẩn danh</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #172d40;
+      --navy-soft: #26465d;
+      --ink: #263d4d;
+      --muted: #71818b;
+      --line: #dce4e8;
+      --paper: #f3f6f7;
+      --white: #fff;
+      --steel: #e84b2f;
+      --teal: #167b91;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; }
+    button, input { font: inherit; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+    .app { min-height: 100vh; display: grid; grid-template-rows: 64px auto 46px 1fr; }
+    .topbar { display: flex; align-items: center; gap: 12px; padding: 0 20px; color: var(--white); background: var(--navy); }
+    .brand-mark { width: 30px; height: 34px; border: 1px solid #b9ccd4; position: relative; }
+    .brand-mark::before, .brand-mark::after { content: ""; position: absolute; background: #b9ccd4; }
+    .brand-mark::before { width: 1px; top: 0; bottom: 0; left: 50%; }
+    .brand-mark::after { height: 1px; left: 0; right: 0; top: 50%; }
+    .brand-name { font-size: 15px; font-weight: 650; letter-spacing: .01em; }
+    .brand-caption { margin-top: 3px; color: #b8c8d0; font-size: 10px; }
+    .privacy-badge { margin-left: auto; padding: 7px 10px; border: 1px solid #e4a77a; color: #ffe0c9; font-size: 10px; }
+    .demo-note { padding: 7px 16px; display: flex; align-items: center; gap: 8px; color: #714f1c; background: #fff4e3; border-bottom: 1px solid #ead8b9; font-size: 11px; line-height: 1.35; }
+    .demo-note strong { font-weight: 650; }
+
+    .tabs { display: flex; align-items: stretch; gap: 2px; padding: 0 14px; background: var(--white); border-bottom: 1px solid var(--line); }
+    .tab { padding: 0 15px; color: #536874; background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; font-size: 11px; }
+    .tab:hover { background: #f4f7f8; }
+    .tab[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--teal); font-weight: 650; }
+    .main { min-height: 0; }
+    .workspace { min-height: calc(100vh - 142px); display: grid; grid-template-columns: 230px minmax(0, 1fr) 280px; gap: 1px; background: var(--line); }
+    .panel { min-width: 0; padding: 14px; background: var(--white); }
+    .panel h2, .panel h3 { margin: 0; color: var(--navy); font-size: 13px; font-weight: 650; }
+    .panel h3 { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+    .muted { color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .placeholder-list { height: 145px; margin-top: 15px; display: grid; place-items: center; border: 1px dashed #cbd6db; color: #71818b; text-align: center; font-size: 10px; line-height: 1.55; }
+    .sample-label { display: flex; align-items: center; gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #edf0f2; color: #5e707b; font-size: 10px; }
+    .sample-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--steel); }
+
+    .center { min-width: 0; display: grid; grid-template-rows: 42px minmax(280px, 1fr) 135px; background: var(--line); gap: 1px; }
+    .center-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; background: var(--white); }
+    .center-head p { margin: 3px 0 0; }
+    .view-actions { display: flex; gap: 5px; }
+    .view-actions button { padding: 6px 9px; border: 1px solid #d5dfe3; color: #526671; background: var(--white); font-size: 9px; }
+    .view-actions button:disabled { opacity: .55; cursor: not-allowed; }
+    .view { position: relative; min-height: 0; overflow: hidden; display: grid; place-items: center; background-color: #edf2f3; background-image: linear-gradient(#dbe3e5 1px, transparent 1px), linear-gradient(90deg, #dbe3e5 1px, transparent 1px); background-size: 28px 28px; }
+    .empty-model { max-width: 360px; margin: 20px; padding: 18px 20px; background: #ffffffed; border: 1px solid #d5dfe2; text-align: center; }
+    .empty-model h2 { margin: 0; color: var(--navy); font-size: 14px; }
+    .empty-model p { margin: 8px 0 0; color: #647780; font-size: 10px; line-height: 1.6; }
+    .view-legend { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 7px; padding: 7px 9px; background: #fff; border: 1px solid #d5dfe2; color: #5a6c76; font-size: 9px; }
+    .dock { padding: 10px 12px; background: var(--white); }
+    .dock-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #e8edef; }
+    .dock-head p { margin: 3px 0 0; }
+    .empty-table { padding: 16px 2px; color: var(--muted); font-size: 10px; }
+    .right-panel { display: grid; align-content: start; gap: 14px; }
+    .right-section { padding-bottom: 12px; border-bottom: 1px solid #e8edef; }
+    .right-section p { margin: 7px 0 0; }
+    .status { display: inline-block; padding: 4px 7px; color: #76591f; background: #fff1d9; font-size: 9px; }
+
+    .page { min-height: calc(100vh - 110px); padding: 22px; background: var(--paper); }
+    .page h1 { margin: 0; color: var(--navy); font-size: 18px; font-weight: 650; }
+    .page-intro { margin: 6px 0 16px; color: var(--muted); font-size: 11px; }
+    .empty-page { max-width: 680px; padding: 18px; background: var(--white); border: 1px solid var(--line); }
+    .empty-page h2 { margin: 0 0 6px; color: var(--navy); font-size: 13px; }
+    .empty-page p { margin: 0; color: #647780; font-size: 10px; line-height: 1.6; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 900px) {
+      .app { grid-template-rows: 60px auto 42px 1fr; }
+      .workspace { grid-template-columns: 190px minmax(0, 1fr); }
+      .right-panel { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .page, .workspace { min-height: calc(100vh - 134px); }
+    }
+    @media (max-width: 620px) {
+      .topbar { padding: 0 11px; }
+      .brand-caption { max-width: 190px; }
+      .privacy-badge { padding: 6px; font-size: 8px; }
+      .tabs { padding: 0 4px; overflow-x: auto; }
+      .tab { padding: 0 9px; white-space: nowrap; font-size: 10px; }
+      .workspace { grid-template-columns: 1fr; grid-template-rows: minmax(290px, 54vh) auto auto; }
+      .center { grid-row: 1; grid-template-rows: 42px minmax(210px, 1fr) 125px; }
+      .panel { padding: 12px; }
+      .placeholder-list { height: 54px; }
+      .right-panel { grid-column: auto; grid-template-columns: 1fr; }
+      .view-actions button:nth-child(-n+2) { display: none; }
+      .page { padding: 15px 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-name">BIM Viewer</div>
+        <div class="brand-caption">Bản demo giao diện · không chứa dữ liệu dự án</div>
+      </div>
+      <span class="privacy-badge">DEMO ẨN DANH</span>
+    </header>
+    <div class="demo-note"><strong>Dữ liệu mô hình đã được lược bỏ.</strong><span>Trang này chỉ minh họa giao diện và màu thép đỏ cam.</span></div>
+    <nav class="tabs" role="tablist" aria-label="Các màn hình demo">
+      <button class="tab" id="tab-model" role="tab" aria-selected="true" aria-controls="panel-model">Mô hình 3D</button>
+      <button class="tab" id="tab-review" role="tab" aria-selected="false" aria-controls="panel-review">Duyệt mô hình</button>
+      <button class="tab" id="tab-stats" role="tab" aria-selected="false" aria-controls="panel-stats">Thống kê</button>
+      <button class="tab" id="tab-export" role="tab" aria-selected="false" aria-controls="panel-export">Xuất hồ sơ</button>
+    </nav>
+    <main class="main">
+      <section class="workspace" id="panel-model" role="tabpanel" aria-labelledby="tab-model">
+        <aside class="panel">
+          <h2>Cấu kiện</h2>
+          <p class="muted">Danh sách đã được gỡ khỏi bản demo.</p>
+          <div class="placeholder-list">Không có cấu kiện<br>trong bản demo ẩn danh</div>
+          <div class="sample-label"><span class="sample-dot" aria-hidden="true"></span>Màu thép demo · đỏ cam</div>
+        </aside>
+        <section class="center" aria-label="Khung xem demo">
+          <div class="center-head">
+            <div><h2>Mô hình không gian</h2><p class="muted">Chưa nạp dữ liệu</p></div>
+            <div class="view-actions" aria-label="Công cụ mô hình">
+              <button type="button" disabled>Phối cảnh</button>
+              <button type="button" disabled>Cốt thép</button>
+              <button type="button" disabled>Vừa khung</button>
+            </div>
+          </div>
+          <div class="view">
+            <div class="empty-model">
+              <h2>Không có mô hình trong bản demo</h2>
+              <p>Mô hình cấu kiện và bản vẽ gốc được giữ riêng tư, không được tải lên GitHub.</p>
+            </div>
+            <div class="view-legend"><span class="sample-dot" aria-hidden="true"></span>Thép · #E84B2F</div>
+          </div>
+          <section class="dock">
+            <div class="dock-head"><div><h2>Thông tin cốt thép</h2><p class="muted">Không có dữ liệu cấu kiện.</p></div><span class="status">Bản demo</span></div>
+            <div class="empty-table">Dữ liệu bố trí thép không có trong bản công khai này.</div>
+          </section>
+        </section>
+        <aside class="panel right-panel">
+          <div class="right-section"><h3>Thuộc tính</h3><p class="muted">Chọn cấu kiện — hiện không có dữ liệu trong bản demo.</p></div>
+          <div class="right-section"><h3>Nguồn bản vẽ</h3><p class="muted">PDF gốc không được đưa lên mạng.</p></div>
+          <div class="right-section"><h3>Trạng thái</h3><p><span class="status">Dữ liệu dự án đã lược bỏ</span></p></div>
+        </aside>
+      </section>
+      <section class="page" id="panel-review" role="tabpanel" aria-labelledby="tab-review" hidden>
+        <h1>Duyệt mô hình</h1>
+        <p class="page-intro">Minh họa màn hình đối chiếu trong ứng dụng.</p>
+        <div class="empty-page"><h2>Không có bản ghi đối chiếu</h2><p>Danh sách cấu kiện và ghi chú cá nhân không nằm trong bản demo này.</p></div>
+      </section>
+      <section class="page" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
+        <h1>Thống kê</h1>
+        <p class="page-intro">Màn hình thống kê được giữ ở dạng minh họa, không có số liệu dự án.</p>
+        <div class="empty-page"><h2>Chưa có dữ liệu để thống kê</h2><p>Không có số lượng cấu kiện, khối lượng hay thông tin cốt thép trong bản demo.</p></div>
+      </section>
+      <section class="page" id="panel-export" role="tabpanel" aria-labelledby="tab-export" hidden>
+        <h1>Xuất hồ sơ</h1>
+        <p class="page-intro">Các nút xuất dữ liệu bị lược bỏ cùng mô hình và bản vẽ.</p>
+        <div class="empty-page"><h2>Không có tệp dự án để xuất</h2><p>Bản demo chỉ công khai bố cục giao diện; hồ sơ gốc vẫn ở máy của bạn.</p></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+    function selectTab(index) {
+      tabs.forEach((tab, i) => {
+        const selected = i === index;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        panels[i].hidden = !selected;
+      });
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(index));
+      tab.addEventListener('keydown', event => {
+        let next = index;
+        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+        else return;
+        event.preventDefault();
+        selectTab(next);
+        tabs[next].focus();
+      });
+    });
+    selectTab(0);
+  </script>
+</body>
+</html>
